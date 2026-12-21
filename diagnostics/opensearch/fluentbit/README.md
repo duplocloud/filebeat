@@ -135,7 +135,7 @@ including the per-tenant names. Configurable via the `INDEX_PREFIX` environment 
 diagnostics/opensearch/fluentbit/
   ARCHITECTURE.md                # Design decisions, pipeline details, OpenSearch gotchas
   generate.sh                    # Generates RBAC + DaemonSet config from templates
-  Dockerfile                     # Image build (base: fluent-bit 4.2.4)
+  Dockerfile                     # Image build (base: fluent-bit 5.0.6, see ARG FLUENTBIT_VERSION)
   conf/fluent-bit.conf           # Pipeline config (input, filters, output)
   conf/parsers.conf              # CRI and JSON log parsers
   scripts/tenant_extract.lua     # Tenant extraction, log restructuring, index routing

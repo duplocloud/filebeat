@@ -24,7 +24,7 @@ NAMESPACE="$(echo "$NAMESPACE" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
 
 # Docker image
 IMAGE="${2:-}"
-[ -z "$IMAGE" ] && read -rp "Docker image (e.g. duplocloud/fluentbit:4.2.4-70db2f7...): " IMAGE
+[ -z "$IMAGE" ] && read -rp "Docker image (e.g. duplocloud/fluentbit:5.0.6-70db2f7...): " IMAGE
 [ -z "$IMAGE" ] && err "Docker image cannot be empty."
 
 # ES host - strip scheme, port, and trailing slash to get bare hostname

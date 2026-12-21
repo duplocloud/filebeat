@@ -3,8 +3,6 @@ name: Fluentbit image build
 on:
   push:
     branches: [ "master" ]
-  pull_request:
-    branches: [ "master" ]
   workflow_dispatch:
 
 defaults:
@@ -25,6 +23,9 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Read Fluent Bit version
+        id: fluentbit_version
+        run: echo "value=$(grep -m1 '^ARG FLUENTBIT_VERSION=' Dockerfile | cut -d= -f2)" >> "$GITHUB_OUTPUT"
       - name: Build and push
         uses: docker/build-push-action@v7
         with:
@@ -32,4 +33,4 @@ jobs:
           push: true
           platforms: linux/arm64,linux/amd64
           file: diagnostics/opensearch/fluentbit/Dockerfile
-          tags: duplocloud/fluentbit:4.2.4-${{ github.sha }}
+          tags: duplocloud/fluentbit:${{ steps.fluentbit_version.outputs.value }}-${{ github.sha }}

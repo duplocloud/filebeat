@@ -105,7 +105,7 @@ containers per tenant — verify `max_shards_per_node` headroom before enabling 
   },
   "container": { "id": "5a684a...", "image": { "name": "registry/myapp:v1.0" }, "runtime": "containerd" },
   "tenant": { "name": "dev", "id": "" },
-  "agent": { "name": "fluentbit-dev-ds-x222z", "type": "fluent-bit", "version": "4.2.4", "hostname": "fluentbit-dev-ds-x222z" },
+  "agent": { "name": "fluentbit-dev-ds-x222z", "type": "fluent-bit", "version": "5.0.6", "hostname": "fluentbit-dev-ds-x222z" },
   "host": { "name": "fluentbit-dev-ds-x222z" },
   "input": { "type": "container" },
   "index_prefix": "filebeat-fluentbit-dev"
