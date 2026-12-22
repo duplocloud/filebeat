@@ -1,10 +1,14 @@
-# duplocloud/opensearch:2.8.0-r2
-# The diagnostics hosts run OpenSearch 2.8.0, whose bundled JDK is Temurin 17.0.7.
+# duplocloud/opensearch:2.8.0-r2 (default) and duplocloud/opensearch:2.11.0-r2
+# Diagnostics hosts run OpenSearch 2.8.0 with Temurin 17.0.7, or 2.11.0 with Temurin 17.0.8.
 # CVE-2026-114938 is fixed in Temurin 17.0.21.1+2. The 17.0.21 build without the .1 is still vulnerable.
+# Build 2.8.0-r2 with no extra args. Build 2.11.0-r2 with --build-arg OPENSEARCH_VERSION=2.11.0.
+
+ARG OPENSEARCH_VERSION=2.8.0
 
 FROM amazonlinux:2 AS temurin
 
-ARG TARGETARCH=amd64
+# BuildKit sets TARGETARCH. An amd64 default installs the x64 JDK in an arm64 image.
+ARG TARGETARCH
 ARG TEMURIN_VERSION=17.0.21.1
 ARG TEMURIN_BUILD=2
 
@@ -24,7 +28,7 @@ RUN set -eux; \
     tar -xzf /tmp/temurin.tar.gz -C /opt/jdk --strip-components=1; \
     rm -f /tmp/temurin.tar.gz
 
-FROM opensearchproject/opensearch:2.8.0
+FROM opensearchproject/opensearch:${OPENSEARCH_VERSION}
 
 USER root
 RUN rm -rf /usr/share/opensearch/jdk
