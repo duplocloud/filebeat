@@ -1,0 +1,53 @@
+# conf.d for duploservices-testing — EXCLUSION form. Hand-written; NOT the
+# output of generate-conf-d.sh, which emits the inclusion form.
+#
+# Why exclusion here: 25 of 29 deployments are annotated and all 25 share ONE
+# identical annotation config:
+#     processors.1.copy_fields        message -> _message
+#     processors.2.decode_json_fields fields=message, target="", overwrite_keys
+# Naming the 4 exceptions is shorter than naming 25 inclusions, and — the real
+# benefit — a newly annotated service is covered automatically, with no
+# re-generate and no redeploy. The inclusion form silently misses such a
+# service until someone remembers to re-run the script.
+#
+# Deliberately NOT decoded — the 4 unannotated deployments, all DuploCloud
+# platform components:
+#     cadvisor-k8s-duploinfrasvc
+#     filebeat-k8s-duploinfrasvc
+#     node-exporter-k8s-4-duploinfrasvc
+#     prometheus-duplo
+#
+# The 8 CronJobs in this namespace are also unannotated and ARE matched by this
+# regex. Verified harmless: they emit no log output at all, so there is nothing
+# to copy and nothing to decode. If one ever starts logging JSON it would be
+# decoded where Filebeat would not — add it to the lookahead if that happens.
+#
+# The lookahead is anchored immediately after "containers." so a pod whose name
+# merely CONTAINS an excluded name is unaffected.
+#
+# Trade-off vs the Lua (scripts.d) path: this still encodes a per-namespace
+# assumption about which services to skip. It self-maintains for new ANNOTATED
+# services, but a new UNANNOTATED service would be decoded unless added above.
+# Since the 4 exceptions are all platform components, that list is far more
+# stable than a 25-service inclusion list.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluentbit-duploservices-testing-conf-d
+  namespace: duploservices-testing
+data:
+  50-services.conf: |
+    # Everything in duploservices-testing EXCEPT the four platform components.
+    # Position is load-bearing: this file is @INCLUDEd after the Lua filter, so
+    # `message` already exists (tenant_extract.lua renames log -> message).
+    [FILTER]
+        Name        modify
+        Match_Regex ^kube\.var\.log\.containers\.(?!(cadvisor-k8s-duploinfrasvc|filebeat-k8s-duploinfrasvc|node-exporter-k8s-4-duploinfrasvc|prometheus-duplo)-)[^_]+_duploservices-testing_
+        Copy        message _message
+
+    [FILTER]
+        Name         parser
+        Match_Regex  ^kube\.var\.log\.containers\.(?!(cadvisor-k8s-duploinfrasvc|filebeat-k8s-duploinfrasvc|node-exporter-k8s-4-duploinfrasvc|prometheus-duplo)-)[^_]+_duploservices-testing_
+        Key_Name     message
+        Parser       json
+        Reserve_Data On

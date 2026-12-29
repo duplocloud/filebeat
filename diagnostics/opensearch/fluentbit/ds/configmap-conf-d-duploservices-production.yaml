@@ -1,0 +1,48 @@
+# conf.d for duploservices-production (docparser prod01) — EXCLUSION form.
+# Same shape as duploservices-testing: 25 of 30 deployments are annotated and
+# all 25 share ONE identical config:
+#     processors.1.copy_fields        message -> _message
+#     processors.2.decode_json_fields fields=message, target="", overwrite_keys
+# Naming the 5 exceptions beats naming 25 inclusions, and a newly annotated
+# service is picked up automatically with no re-generate and no redeploy.
+#
+# NOT decoded — the 5 unannotated deployments:
+#     cadvisor-k8s-duploinfrasvc          (platform)
+#     filebeat-k8s-duploinfrasvc          (platform)
+#     node-exporter-k8s-4-duploinfrasvc   (platform)
+#     prometheus-duplo                    (platform)
+#     metabase                            <-- EXTRA vs testing. A real app that
+#                                             logs heavily (10k+ docs/24h) and is
+#                                             deliberately NOT annotated, so
+#                                             Filebeat does not decode it either.
+#                                             Omitting it would decode logs that
+#                                             Filebeat leaves alone.
+#
+# The 7 CronJobs here are unannotated and ARE matched by this regex. Verified
+# harmless: they emit no log output at all (checked 4 pods, 0 lines each, and
+# 0 docs in the index over 24h). If one ever starts logging JSON it would be
+# decoded where Filebeat would not — add it to the lookahead then.
+#
+# The lookahead is anchored immediately after "containers." so a pod whose name
+# merely CONTAINS an excluded name is unaffected.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fluentbit-duploservices-production-conf-d
+  namespace: duploservices-production
+data:
+  50-services.conf: |
+    # Everything in duploservices-production EXCEPT the five above.
+    # Position is load-bearing: @INCLUDEd after the Lua filter, so `message`
+    # already exists (tenant_extract.lua renames log -> message).
+    [FILTER]
+        Name        modify
+        Match_Regex ^kube\.var\.log\.containers\.(?!(cadvisor-k8s-duploinfrasvc|filebeat-k8s-duploinfrasvc|metabase|node-exporter-k8s-4-duploinfrasvc|prometheus-duplo)-)[^_]+_duploservices-production_
+        Copy        message _message
+
+    [FILTER]
+        Name         parser
+        Match_Regex  ^kube\.var\.log\.containers\.(?!(cadvisor-k8s-duploinfrasvc|filebeat-k8s-duploinfrasvc|metabase|node-exporter-k8s-4-duploinfrasvc|prometheus-duplo)-)[^_]+_duploservices-production_
+        Key_Name     message
+        Parser       json
+        Reserve_Data On

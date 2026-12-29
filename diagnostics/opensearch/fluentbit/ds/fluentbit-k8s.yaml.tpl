@@ -46,6 +46,24 @@ spec:
             # expands to empty rather than falling back.
             - name: ES_BUFFER_SIZE
               value: "2MB"
+            # Storage/backpressure pair. BOTH must stay defined for the same
+            # reason as ES_BUFFER_SIZE above -- fluent-bit.conf references them
+            # and an unset variable expands to EMPTY, not to a default.
+            #
+            # STORAGE_MAX_CHUNKS_UP: chunks kept in memory (~2MB each, so 8 is
+            # ~16MB). This is reached well before Mem_Buf_Limit=100MB, so it is
+            # the real ceiling on a busy node.
+            #
+            # PAUSE_ON_OVERLIMIT "Off": when the ceiling is hit, keep reading
+            # and spill to the filesystem buffer rather than STOPPING the tail.
+            # "On" stops it, and a short-lived pod's log file can be deleted
+            # during that stop -- lines never read, invisible to
+            # retries_failed/dropped_records. Set back to "On" to restore the
+            # old self-throttling behaviour if the 10G buffer is ever strained.
+            - name: STORAGE_MAX_CHUNKS_UP
+              value: "8"
+            - name: PAUSE_ON_OVERLIMIT
+              value: "Off"
             - name: ALIAS
               value: "unknown"
             - name: TENANT_LEVEL_INDEX
@@ -129,8 +147,12 @@ spec:
             path: /var/lib/fluentbit-data
             type: ""
           name: fluentbit-state
-        # optional: true keeps the DaemonSet schedulable before the ConfigMap exists,
-        # and for tenants with no annotated services at all.
+        # optional: true only covers apply-ordering (DaemonSet can schedule
+        # before the ConfigMap exists). It does NOT make an empty conf.d
+        # harmless: @INCLUDE .../conf.d/*.conf with zero matching files is
+        # FATAL in Fluent Bit, not a silent no-op -- generate.sh always
+        # creates this ConfigMap with a placeholder file for exactly that
+        # reason. Never let it go down to zero files once created.
         - configMap:
             name: fluentbit-{{DEPLOY_NAME}}-conf-d
             optional: true

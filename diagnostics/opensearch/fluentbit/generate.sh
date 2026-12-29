@@ -77,29 +77,36 @@ else
 fi
 mv "$TMP_OUT" "$K8S_OUT"
 
-# conf.d filter ConfigMap
+# conf.d placeholder ConfigMap -- always generated, not optional.
 #
-# Not generated: the useful content is situational (namespace-wide decode with
-# exclusions, per-service index overrides, service grouping) and a commented
-# placeholder is just noise. The DaemonSet mounts
-# fluentbit-<DEPLOY_NAME>-conf-d at /fluent-bit/etc/conf.d with optional: true,
-# so Fluent Bit runs fine without it. Author it by hand when needed -- the
-# patterns are documented in the migration plan.
-#
-# Build it with --from-file, never an inline patch: a shell/JSON layer turns
-# \. into \\. and Fluent Bit loads that without error, silently matching nothing.
-#   kubectl -n <ns> create cm fluentbit-<deploy>-conf-d \
-#     --from-file=50-services.conf --dry-run=client -o yaml | kubectl apply -f -
+# fluent-bit.conf does `@INCLUDE /fluent-bit/etc/conf.d/*.conf`. Fluent Bit's
+# config parser treats a glob with zero matches as FATAL (read_glob: no match
+# -> configuration file contains errors, aborting) -- true whether the
+# directory is entirely absent or mounted-but-empty (optional: true + no
+# ConfigMap created yet). A tenant with no per-service filters generated yet
+# would crash-loop on first start without this. A comment-only file is valid
+# and contributes nothing, so this costs nothing once real per-service filters
+# are authored by hand (see conf.d-placeholder/00-placeholder.conf) -- just
+# keep this file in the ConfigMap alongside whatever real filters get added,
+# never remove the last file down to zero.
+CONF_D_OUT="${DIR}/rbac/configmap-conf-d-${DEPLOY_NAME}.yaml"
+kubectl create configmap "fluentbit-${DEPLOY_NAME}-conf-d" \
+    --namespace "${NAMESPACE}" \
+    --from-file="${DIR}/conf.d-placeholder/00-placeholder.conf" \
+    --dry-run=client -o yaml > "$CONF_D_OUT"
 
 echo -e "\n${G}Generated:${Z}"
 echo -e "  ${RBAC_OUT}"
 echo -e "  ${K8S_OUT}"
+echo -e "  ${CONF_D_OUT}"
 if $CLUSTER_WIDE; then
     echo -e "\n${B}Mode:${Z} cluster-wide (all nodes, all namespaces)"
 fi
 echo -e "\n${B}Step 1:${Z} Apply RBAC:"
 echo -e "  kubectl apply -f ${RBAC_OUT}"
-echo -e "\n${B}Step 2:${Z} Apply the DaemonSet:"
+echo -e "\n${B}Step 2:${Z} Apply the conf.d placeholder ConfigMap (required -- see comment in this script):"
+echo -e "  kubectl apply -f ${CONF_D_OUT}"
+echo -e "\n${B}Step 3:${Z} Apply the DaemonSet:"
 echo -e "  kubectl apply -f ${K8S_OUT}"
 echo -e "\n${B}Verify filters loaded${Z} (they appear by name; absence means not loaded):"
 echo -e "  kubectl -n ${NAMESPACE} port-forward <pod> 2020:2020"
