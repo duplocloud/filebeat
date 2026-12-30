@@ -1,6 +1,6 @@
 # Single source of truth for the Fluent Bit version: drives both the base image tag and
 # the agent.version reported by tenant_extract.lua. Bumping this one line is sufficient.
-ARG FLUENTBIT_VERSION=5.0.6
+ARG FLUENTBIT_VERSION=5.2.2
 
 FROM cr.fluentbit.io/fluent/fluent-bit:${FLUENTBIT_VERSION}
 
