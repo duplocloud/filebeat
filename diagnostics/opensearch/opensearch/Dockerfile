@@ -34,8 +34,8 @@ RUN set -eux; \
 
 FROM amazonlinux:2 AS jars
 
-COPY swap-jars.sh jars.txt /tmp/
-RUN mkdir -p /opt/jars && bash /tmp/swap-jars.sh fetch /tmp/jars.txt /opt/jars
+COPY swap-jars.sh jars.txt /opt/jars/
+RUN bash /opt/jars/swap-jars.sh fetch /opt/jars/jars.txt /opt/jars
 
 FROM opensearchproject/opensearch:${OPENSEARCH_VERSION}
 
@@ -60,12 +60,10 @@ RUN /usr/share/opensearch/bin/opensearch-plugin remove opensearch-ml
 # OpenSearch does not load the Kafka, LZ4 or CXF jars while security is disabled. The plugin
 # itself stays, because without it OpenSearch rejects plugins.security.disabled and exits.
 USER root
-COPY swap-jars.sh jars.txt /tmp/
-COPY --from=jars /opt/jars /tmp/jars
-RUN set -eux; \
-    bash /tmp/swap-jars.sh swap /tmp/jars.txt /tmp/jars; \
+RUN --mount=type=bind,from=jars,source=/opt/jars,target=/tmp/jars \
+    set -eux; \
+    bash /tmp/jars/swap-jars.sh swap /tmp/jars/jars.txt /tmp/jars; \
     cd /usr/share/opensearch/plugins/opensearch-security; \
-    rm kafka-clients-*.jar lz4-java-*.jar cxf-*.jar; \
-    rm -rf /tmp/jars /tmp/jars.txt /tmp/swap-jars.sh
+    rm kafka-clients-*.jar lz4-java-*.jar cxf-*.jar
 
 USER 1000
