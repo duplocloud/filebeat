@@ -1,7 +1,7 @@
-# duplocloud/opensearch:2.8.0-r2 (default) and duplocloud/opensearch:2.11.0-r2
+# duplocloud/opensearch:2.8.0-r3 (default) and duplocloud/opensearch:2.11.0-r2
 # Diagnostics hosts run OpenSearch 2.8.0 with Temurin 17.0.7, or 2.11.0 with Temurin 17.0.8.
 # CVE-2026-114938 is fixed in Temurin 17.0.21.1+2. The 17.0.21 build without the .1 is still vulnerable.
-# Build 2.8.0-r2 with no extra args. Build 2.11.0-r2 with --build-arg OPENSEARCH_VERSION=2.11.0.
+# Build 2.8.0-r3 with no extra args. Build 2.11.0-r2 with --build-arg OPENSEARCH_VERSION=2.11.0.
 #
 # The image expects plugins.security.disabled=true, as in ../docker-compose.yml. The security
 # plugin's Kafka audit sink and CXF JWT support are removed, so a host that turns security on
